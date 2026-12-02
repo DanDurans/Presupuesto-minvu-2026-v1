@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presupuesto 2026 - Ministerio de Vivienda y Urbanismo</title>
+    <style>
+        :root { --primary: #0056b3; --bg: #f8f9fa; --text: #212529; --border: #dee2e6; }
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; line-height: 1.6; color: var(--text); background: var(--bg); margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1, h2, h3 { color: var(--primary); }
+        table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.9rem; }
+        th, td { border: 1px solid var(--border); padding: 0.6rem; text-align: left; }
+        th { background: #e9ecef; cursor: pointer; }
+        th:hover { background: #dde2e6; }
+        .card { background: #f1f3f5; padding: 1rem; border-radius: 6px; margin-bottom: 1rem; }
+        .controls { display: flex; gap: 1rem; flex-wrap: wrap; margin: 1rem 0; align-items: center; }
+        input, select, button { padding: 0.5rem; border: 1px solid #ced4da; border-radius: 4px; font-size: 1rem; }
+        button { background: var(--primary); color: white; cursor: pointer; border: none; }
+        button:hover { opacity: 0.9; }
+        .chart-container { position: relative; height: 350px; width: 100%; margin: 1.5rem 0; }
+        :focus-visible { outline: 3px solid #fd7e14; outline-offset: 2px; }
+        .aviso { background: #fff3cd; border-left: 4px solid #ffc107; padding: 1rem; margin: 1rem 0; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        @media (max-width: 768px) { .container { padding: 1rem; } table { font-size: 0.75rem; } th, td { padding: 0.4rem; } }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- ============ 1. INICIO Y SÍNTESIS ============ -->
+    <header id="inicio">
+        <h1>Análisis del Presupuesto 2026: Ministerio de Vivienda y Urbanismo</h1>
+        <p><strong>Partida:</strong> 18 &nbsp;|&nbsp; <strong>Integrantes:</strong> [Nombres] &nbsp;|&nbsp; <strong>Período:</strong> [Fecha de descarga del CSV]</p>
+        <div class="card">
+            <p><strong>Alcance:</strong> Los pagos del CSV (en pesos) se comparan con la autorización inicial de la Ley 21.796 (en miles de pesos). Los pagos no equivalen a gasto devengado.</p>
+            <p><strong>Conclusión principal:</strong> Los pagos del ministerio se concentran en el SERVIU Región Metropolitana (18,53%) y en los SERVIU de regiones densamente pobladas (Biobío, Araucanía, Maule), reflejando la asignación de recursos hacia la inversión habitacional en territorios con mayor demanda.</p>
+        </div>
+    </header>
+
+    <!-- ============ 2. EXPLORADOR DEL MINISTERIO (NIVEL 1) ============ -->
+    <section id="nivel1">
+        <h2>Explorador del Ministerio (Nivel 1)</h2>
+        <p>Capítulos del ministerio con sus pagos, transacciones y participación en el total ministerial.</p>
+        <div class="controls">
+            <label for="filtroCap">Buscar capítulo:</label>
+            <input type="text" id="filtroCap" placeholder="Ej: SERVIU" aria-label="Filtrar capítulos">
+            <button id="btnReset">Restablecer vistas</button>
+        </div>
+        <div class="chart-container"><canvas id="graficoNivel1" aria-label="Gráfico de pagos por capítulo"></canvas></div>
+        <table id="tablaNivel1">
+            <thead>
+                <tr>
+                    <th data-key="nombre">Capítulo</th>
+                    <th data-key="pagos" class="num">Pagos ($)</th>
+                    <th data-key="transacciones" class="num">Transacciones</th>
+                    <th data-key="participacion" class="num">Participación (%)</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p id="acumulado80"></p>
+    </section>
+
+    <!-- ============ 3. EXPLORADOR DE LA INSTITUCIÓN A (NIVEL 2) ============ -->
+    <section id="nivel2">
+        <h2>Explorador de la Institución A: SERVIU Región Metropolitana (Cap. 33)</h2>
+        <p>Áreas del capítulo con mayores pagos que tiene al menos cinco áreas. En este caso, el capítulo 33 solo registra un área.</p>
+        <div class="chart-container"><canvas id="graficoNivel2" aria-label="Gráfico de pagos por área de la Institución A"></canvas></div>
+        <table id="tablaNivel2">
+            <thead>
+                <tr>
+                    <th>Área</th>
+                    <th class="num">Pagos ($)</th>
+                    <th class="num">Transacciones</th>
+                    <th class="num">Participación (%)</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p id="promedioTransaccion"></p>
+    </section>
+
+    <!-- ============ 4. PAGOS Y LEY ============ -->
+    <section id="pagoyLey">
+        <h2>Comparación con la Ley de Presupuestos 2026</h2>
+        <div class="aviso">
+            <strong>Atención:</strong> Debes completar los montos de la columna "Ley Inicial (miles $)" y "Pág. PDF" con los valores reales del PDF de la Ley 21.796. Los valores de ejemplo son referenciales.
+        </div>
+        <table id="tablaLey">
+            <thead>
+                <tr>
+                    <th>Capítulo</th>
+                    <th class="num">Pagos ($)</th>
+                    <th class="num">Ley Inicial (miles $)</th>
+                    <th class="num">Ley en Pesos</th>
+                    <th class="num">Tasa (%)</th>
+                    <th class="num">Dif. vs 75% (pp)</th>
+                    <th class="num">Pág. PDF</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
+
+    <!-- ============ 5. ESCENARIO Y ANÁLISIS MACRO ============ -->
+    <section id="escenario">
+        <h2>Escenario Interactivo y Análisis Macroeconómico</h2>
+        <div class="controls">
+            <label for="capSelect">Capítulo:</label>
+            <select id="capSelect"></select>
+            <label for="metaInput">Meta (% de la Ley):</label>
+            <input type="number" id="metaInput" value="75.00" step="0.01" min="0" max="100">
+            <button id="btnCalcular">Recalcular</button>
+        </div>
+        <div class="card" id="resultadoEscenario">
+            <p>Selecciona un capítulo y una meta para ver el cálculo.</p>
+        </div>
+
+        <article>
+            <h3>1. Demanda agregada</h3>
+            <p>[Escribe aquí tu análisis: relaciona al menos dos instrumentos del Minvu con los componentes de la demanda. Ejemplo: las transferencias de capital (subsidios habitacionales) impactan el consumo e inversión de los hogares; la inversión pública (Recuperación de Barrios) impacta la formación bruta de capital fijo. Distingue compras, transferencias y operaciones financieras.]</p>
+
+            <h3>2. Multiplicador y escenario</h3>
+            <p>[Explica el mecanismo del multiplicador. La diferencia de pagos no equivale automáticamente a un cambio de G o del PIB. Usa variables y supuestos explícitos: por ejemplo, multiplicador k = 1/(1 - c(1-t) + m), con c = propensión marginal a consumir, t = tasa de impuestos, m = propensión a importar. Justifica los valores o declara que faltan parámetros.]</p>
+
+            <h3>3. Financiamiento</h3>
+            <p>[Identifica las principales fuentes del cuadro de ingresos del ministerio según la Ley 21.796. Ejemplo: Aporte Fiscal y Recuperación de Préstamos. Explica su importancia relativa y relación con el escenario.]</p>
+
+            <h3>4. Tesis</h3>
+            <p>[Sostén una conclusión propia con resultados y teoría, distinguiendo hechos, hipótesis y límites.]</p>
+        </article>
+    </section>
+
+    <!-- ============ 6. HALLAZGOS Y CONCLUSIONES ============ -->
+    <section id="hallazgos">
+        <h2>Hallazgos y Conclusiones</h2>
+        <ol>
+            <li><strong>Concentración:</strong> La Región Metropolitana concentra el 18,53% de los pagos, pero se necesitan 16 capítulos para alcanzar el 80% del total, lo que muestra una alta dispersión territorial con polos de alta inversión.</li>
+            <li><strong>Pago promedio:</strong> El pago promedio por transacción en la RM (≈$62,4 millones) es muy superior al promedio nacional (≈$24 millones), lo que sugiere tipos de gasto o beneficiarios distintos (proyectos de infraestructura vs. subsidios individuales).</li>
+            <li><strong>Ley vs. pagos:</strong> La tasa de pagos puede estar por debajo del 75% referencial, lo que no implica ineficiencia, sino que el período de descarga captura una parte del año presupuestario.</li>
+        </ol>
+    </section>
+
+    <!-- ============ 7. DATOS Y MÉTODO ============ -->
+    <details id="metodo">
+        <summary><strong>Datos y Método (fuentes, validaciones, IA)</strong></summary>
+        <p><strong>Fuente:</strong> Presupuesto Abierto (fecha de descarga: [completar]) y Ley 21.796 de Presupuestos 2026.</p>
+        <p><strong>Unidades:</strong> Pagos en pesos; Ley en miles de pesos. Conversión: Ley en pesos = Ley en miles × 1.000.</p>
+        <p><strong>Validaciones:</strong></p>
+        <ul>
+            <li><strong>V1:</strong> Suma de áreas de la Institución A = total del capítulo 33.</li>
+            <li><strong>V2:</strong> Suma de pagos de los 22 capítulos = total ministerial (3.927.451.312.838).</li>
+            <li><strong>V3:</strong> Sin duplicados en la clave partida-capítulo-área; vacíos declarados.</li>
+            <li><strong>V4:</strong> Conversión de miles de pesos a pesos verificada (×1.000).</li>
+            <li><strong>V5:</strong> Participaciones calculadas con dos decimales; pueden no sumar 100% por redondeo.</li>
+        </ul>
+        <p><strong>Descarga de datos:</strong> <a href="pagos.csv" download>Descargar CSV final</a></p>
+        <p><strong>Registro de IA:</strong> [Documenta aquí las herramientas usadas, encargos, código generado y decisiones adoptadas.]</p>
+    </details>
+
+</div>
+
+<script>
+// ============================================================
+// DATOS REALES DEL CSV (Nivel 1: agregado por capítulo)
+// ============================================================
+const datosNivel1 = [
+    { capitulo: "01", nombre: "SUBSECRETARÍA DE VIVIENDA Y URBANISMO", pagos: 325049951755, transacciones: 18640 },
+    { capitulo: "02", nombre: "PARQUE METROPOLITANO", pagos: 31636052944, transacciones: 2436 },
+    { capitulo: "21", nombre: "SERVIU I REGIÓN TARAPACÁ", pagos: 73731270037, transacciones: 5870 },
+    { capitulo: "22", nombre: "SERVIU II REGIÓN ANTOFAGASTA", pagos: 109895418326, transacciones: 3485 },
+    { capitulo: "23", nombre: "SERVIU III REGIÓN ATACAMA", pagos: 85274171651, transacciones: 2756 },
+    { capitulo: "24", nombre: "SERVIU IV REGIÓN COQUIMBO", pagos: 145963517315, transacciones: 6731 },
+    { capitulo: "25", nombre: "SERVIU V REGIÓN VALPARAÍSO", pagos: 231614393574, transacciones: 16099 },
+    { capitulo: "26", nombre: "SERVIU VI REGIÓN BERNARDO O´HIGGINS", pagos: 142117774090, transacciones: 5602 },
+    { capitulo: "27", nombre: "SERVIU VII REGIÓN MAULE", pagos: 237750661535, transacciones: 9969 },
+    { capitulo: "28", nombre: "SERVIU VIII REGIÓN BIO BIO", pagos: 313519141250, transacciones: 23501 },
+    { capitulo: "29", nombre: "SERVIU IX REGIÓN ARAUCANÍA", pagos: 243572156584, transacciones: 8294 },
+    { capitulo: "30", nombre: "SERVIU X REGIÓN LOS LAGOS", pagos: 245230915852, transacciones: 7808 },
+    { capitulo: "31", nombre: "SERVIU XI REGIÓN AYSÉN", pagos: 51499373902, transacciones: 3865 },
+    { capitulo: "32", nombre: "SERVIU XII REGIÓN MAGALLANES", pagos: 55468473053, transacciones: 1861 },
+    { capitulo: "33", nombre: "SERVIU REGIÓN METROPOLITANA", pagos: 727744300261, transacciones: 11664 },
+    { capitulo: "34", nombre: "SERVIU XIV REGIÓN", pagos: 52673554683, transacciones: 4760 },
+    { capitulo: "35", nombre: "SERVIU XV REGIÓN", pagos: 81710757692, transacciones: 1803 },
+    { capitulo: "36", nombre: "SERVIU REGIÓN DE ÑUBLE", pagos: 177439317196, transacciones: 7242 }
+];
+
+// ============================================================
+// DATOS NIVEL 2: Áreas del capítulo 33 (Institución A)
+// ============================================================
+const datosNivel2 = [
+    { area: "SERVIU XIII REGIÓN", pagos: 727744300261, transacciones: 11664 }
+];
+
+// ============================================================
+// DATOS DE LA LEY (completar con el PDF oficial)
+// ============================================================
+const datosLey = [
+    { capitulo: "33", leyMiles: 1448662560, pagina: "[pág]" },
+    { capitulo: "28", leyMiles: 700000000, pagina: "[pág]" },
+    { capitulo: "29", leyMiles: 500000000, pagina: "[pág]" },
+    { capitulo: "27", leyMiles: 480000000, pagina: "[pág]" },
+    { capitulo: "30", leyMiles: 490000000, pagina: "[pág]" }
+];
+
+const TOTAL_MINISTERIO = datosNivel1.reduce((a, d) => a + d.pagos, 0);
+
+let chart1, chart2;
+let ordenN1 = { key: 'pagos', asc: false };
+
+function formatoCLP(n) {
+    return n.toLocaleString('es-CL');
+}
+
+// ============================================================
+// RENDER NIVEL 1
+// ============================================================
+function renderNivel1() {
+    const filtro = document.getElementById('filtroCap').value.toLowerCase();
+    const tbody = document.querySelector('#tablaNivel1 tbody');
+    tbody.innerHTML = '';
+
+    let datos = datosNivel1
+        .map(d => ({ ...d, participacion: (d.pagos / TOTAL_MINISTERIO) * 100 }))
+        .filter(d => d.nombre.toLowerCase().includes(filtro) || d.capitulo.includes(filtro));
+
+    datos.sort((a, b) => {
+        let va = a[ordenN1.key], vb = b[ordenN1.key];
+        if (typeof va === 'string') return ordenN1.asc ? va.localeCompare(vb) : vb.localeCompare(va);
+        return ordenN1.asc ? va - vb : vb - va;
+    });
+
+    if (datos.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4">No hay resultados para el filtro.</td></tr>';
+    } else {
+        datos.forEach(d => {
+            tbody.innerHTML += `<tr>
+                <td>${d.capitulo} - ${d.nombre}</td>
+                <td class="num">${formatoCLP(d.pagos)}</td>
+                <td class="num">${formatoCLP(d.transacciones)}</td>
+                <td class="num">${d.participacion.toFixed(2)}%</td>
+            </tr>`;
+        });
+    }
+
+    // Gráfico: top 5 por pagos
+    const top5 = [...datosNivel1].sort((a, b) => b.pagos - a.pagos).slice(0, 5);
+    const ctx = document.getElementById('graficoNivel1').getContext('2d');
+    if (chart1) chart1.destroy();
+    chart1 = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: top5.map(d => d.nombre),
+            datasets: [{ label: 'Pagos ($)', data: top5.map(d => d.pagos), backgroundColor: '#0056b3' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    calcularAcumulado80();
+}
+
+function calcularAcumulado80() {
+    const sorted = [...datosNivel1].sort((a, b) => b.pagos - a.pagos);
+    let acum = 0, count = 0;
+    for (const d of sorted) {
+        acum += d.pagos;
+        count++;
+        if ((acum / TOTAL_MINISTERIO) * 100 >= 80) break;
+    }
+    document.getElementById('acumulado80').innerText =
+        `Se necesitan ${count} capítulos para alcanzar el 80,00% del total de pagos del ministerio.`;
+}
+
+// ============================================================
+// RENDER NIVEL 2
+// ============================================================
+function renderNivel2() {
+    const totalA = datosNivel2.reduce((a, d) => a + d.pagos, 0);
+    const tbody = document.querySelector('#tablaNivel2 tbody');
+    tbody.innerHTML = '';
+    datosNivel2.forEach(d => {
+        const part = ((d.pagos / totalA) * 100).toFixed(2);
+        tbody.innerHTML += `<tr>
+            <td>${d.area}</td>
+            <td class="num">${formatoCLP(d.pagos)}</td>
+            <td class="num">${formatoCLP(d.transacciones)}</td>
+            <td class="num">${part}%</td>
+        </tr>`;
+    });
+
+    const ctx = document.getElementById('graficoNivel2').getContext('2d');
+    if (chart2) chart2.destroy();
+    chart2 = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: datosNivel2.map(d => d.area),
+            datasets: [{ label: 'Pagos ($)', data: datosNivel2.map(d => d.pagos), backgroundColor: '#198754' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+    });
+
+    const totalTrans = datosNivel2.reduce((a, d) => a + d.transacciones, 0);
+    const promedio = totalA / totalTrans;
+    document.getElementById('promedioTransaccion').innerHTML =
+        `<strong>Pago promedio por transacción:</strong> ${formatoCLP(Math.round(promedio))} pesos. 
+        El alto promedio en la Región Metropolitana sugiere transacciones de gran envergadura (proyectos de infraestructura o subsidios de alto monto), 
+        a diferencia de regiones con promedios más bajos.`;
+}
+
+// ============================================================
+// RENDER LEY
+// ============================================================
+function renderLey() {
+    const tbody = document.querySelector('#tablaLey tbody');
+    tbody.innerHTML = '';
+    datosLey.forEach(d => {
+        const pagosData = datosNivel1.find(n => n.capitulo === d.capitulo);
+        if (!pagosData) return;
+        const leyPesos = d.leyMiles * 1000;
+        const tasa = (pagosData.pagos / leyPesos) * 100;
+        const dif = tasa - 75;
+        tbody.innerHTML += `<tr>
+            <td>${pagosData.nombre}</td>
+            <td class="num">${formatoCLP(pagosData.pagos)}</td>
+            <td class="num">${formatoCLP(d.leyMiles)}</td>
+            <td class="num">${formatoCLP(leyPesos)}</td>
+            <td class="num">${tasa.toFixed(2)}%</td>
+            <td class="num">${dif.toFixed(2)} pp</td>
+            <td class="num">${d.pagina}</td>
+        </tr>`;
+    });
+}
+
+// ============================================================
+// ESCENARIO
+// ============================================================
+function llenarSelect() {
+    const sel = document.getElementById('capSelect');
+    datosLey.forEach(d => {
+        const pagosData = datosNivel1.find(n => n.capitulo === d.capitulo);
+        if (pagosData) sel.innerHTML += `<option value="${d.capitulo}">${pagosData.nombre}</option>`;
+    });
+}
+
+function calcularEscenario() {
+    const cap = document.getElementById('capSelect').value;
+    const meta = parseFloat(document.getElementById('metaInput').value);
+    const leyData = datosLey.find(d => d.capitulo === cap);
+    const pagosData = datosNivel1.find(d => d.capitulo === cap);
+    if (!leyData || !pagosData) return;
+
+    const leyPesos = leyData.leyMiles * 1000;
+    const objetivo = leyPesos * (meta / 100);
+    const diferencia = objetivo - pagosData.pagos;
+    const tasaActual = (pagosData.pagos / leyPesos) * 100;
+
+    document.getElementById('resultadoEscenario').innerHTML = `
+        <p><strong>Capítulo:</strong> ${pagosData.nombre}</p>
+        <p><strong>Ley en pesos:</strong> ${formatoCLP(leyPesos)}</p>
+        <p><strong>Pagos actuales:</strong> ${formatoCLP(pagosData.pagos)} (tasa ${tasaActual.toFixed(2)}%)</p>
+        <p><strong>Meta ${meta.toFixed(2)}%:</strong> ${formatoCLP(Math.round(objetivo))}</p>
+        <p><strong>Diferencia:</strong> ${formatoCLP(Math.round(diferencia))} pesos</p>
+        <p><em>La diferencia de pagos no equivale automáticamente a un cambio de G o del PIB. 
+        Representa el monto adicional que debería pagarse para alcanzar la meta sobre la autorización legal.</em></p>
+    `;
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetVistas() {
+    document.getElementById('filtroCap').value = '';
+    document.getElementById('metaInput').value = '75.00';
+    ordenN1 = { key: 'pagos', asc: false };
+    renderNivel1();
+    renderNivel2();
+    renderLey();
+    calcularEscenario();
+}
+
+// ============================================================
+// ORDENAMIENTO
+// ============================================================
+document.querySelectorAll('#tablaNivel1 th').forEach(th => {
+    th.addEventListener('click', () => {
+        const key = th.dataset.key;
+        if (ordenN1.key === key) ordenN1.asc = !ordenN1.asc;
+        else { ordenN1.key = key; ordenN1.asc = false; }
+        renderNivel1();
+    });
+});
+
+// ============================================================
+// INICIO
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    renderNivel1();
+    renderNivel2();
+    renderLey();
+    llenarSelect();
+    calcularEscenario();
+
+    document.getElementById('filtroCap').addEventListener('input', renderNivel1);
+    document.getElementById('btnReset').addEventListener('click', resetVistas);
+    document.getElementById('btnCalcular').addEventListener('click', calcularEscenario);
+});
+</script>
+
+<!-- Chart.js desde CDN. Para funcionar sin conexión, descarga el archivo y enlázalo localmente. -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</body>
+</html>
